@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="fi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hyrrä vittu</title>
+  <script id="embedded-config" type="application/json">null</script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: #000;
+      color: #fff;
+      overflow-x: hidden;
+    }
+
+    canvas#bg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: -1;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 40px;
+      backdrop-filter: blur(10px);
+      position: fixed;
+      width: 100%;
+      top: 0;
+      z-index: 1002;
+    }
+
+    header .logo {
+      font-size: 22px;
+      font-weight: bold;
+    }
+
+    nav a {
+      margin-left: 30px;
+      text-decoration: none;
+      color: #fff;
+    }
+
+    nav a:hover {
+      color: #ccc;
+    }
+
+    .intro {
+      padding: 120px 20px 10px;
+      text-align: center;
+    }
+
+    .intro h1 {
+      font-size: 44px;
+      margin: 0 0 8px;
+    }
+
+    .intro p {
+      color: #aaa;
+      margin: 0;
+      font-size: 17px;
+    }
+
+    .section {
+      padding: 30px 20px;
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      header {
+        padding: 16px 20px;
+      }
+
+      nav a {
+        margin-left: 14px;
+        font-size: 14px;
+      }
+    }
+
+    .shine {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .shine::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.25), transparent);
+      transform: skewX(-25deg);
+      opacity: 0;
+      transition: left 0.6s, opacity 0s 0.6s;
+      pointer-events: none;
+      z-index: 1;
+    }
+
+    .shine:hover::before {
+      left: 160%;
+      opacity: 1;
+      transition: left 0.6s, opacity 0s;
+    }
+
+    .card {
+      background: rgba(30, 30, 30, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      backdrop-filter: blur(8px);
+      padding: 22px;
+      border-radius: 12px;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.5);
+      transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .card:hover {
+      transform: scale(1.02);
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+    }
+
+    .card h2,
+    .card h3 {
+      margin-top: 0;
+    }
+
+    .muted {
+      color: #aaa;
+      font-size: 13px;
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 16px;
+      backdrop-filter: blur(8px);
+      transition: all 0.3s ease;
+      font-family: inherit;
+    }
+
+    .btn::before {
+      background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.15);
+      transform: scale(1.05);
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    .btn.small {
+      padding: 8px 14px;
+      font-size: 14px;
+      border-radius: 10px;
+    }
+
+    .btn.big {
+      font-size: 20px;
+      padding: 14px 40px;
+    }
+
+    .row-btns {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    input[type=text] {
+      width: 100%;
+      background: rgba(50, 50, 50, 0.8);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 6px;
+      padding: 9px 10px;
+      font-size: 15px;
+      font-family: inherit;
+      position: relative;
+      z-index: 2;
+    }
+
+    input[type=text]:focus {
+      outline: none;
+      border-color: rgba(255, 255, 255, 0.5);
+    }
+
+    /* ---- Hyrrä ---- */
+    .wheel-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      margin: 0 auto;
+      aspect-ratio: 1;
+    }
+
+    #wheel {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .pointer {
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-top: 30px solid #fff;
+      filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.7));
+      z-index: 2;
+    }
+
+    .wheel-title {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .spin-area {
+      text-align: center;
+      margin-top: 18px;
+    }
+
+    #tulos {
+      min-height: 54px;
+      margin-top: 16px;
+      text-align: center;
+      font-size: 20px;
+      font-weight: bold;
+    }
+
+    #tulos .sub {
+      display: block;
+      font-size: 13px;
+      color: #aaa;
+      font-weight: normal;
+      margin-top: 4px;
+    }
+
+    #tulos.rare {
+      text-shadow: 0 0 18px rgba(255, 255, 255, 0.9);
+      animation: pulse 1s ease 3;
+    }
+
+    @keyframes pulse {
+      50% {
+        transform: scale(1.12);
+      }
+    }
+
+    #historia {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      max-height: 160px;
+      overflow-y: auto;
+      font-size: 14px;
+    }
+
+    #historia::-webkit-scrollbar {
+      display: none;
+    }
+
+    #historia li {
+      padding: 5px 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      display: flex;
+      justify-content: space-between;
+    }
+
+    #historia li .rare {
+      text-shadow: 0 0 8px #fff;
+      font-weight: bold;
+    }
+
+    #kohteet {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .item {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 10px;
+      padding: 10px 12px;
+      transition: all 0.3s ease;
+    }
+
+    .item:hover {
+      background: rgba(255, 255, 255, 0.12);
+      transform: scale(1.03);
+      box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+    }
+
+    .item.rare {
+      border-color: rgba(255, 255, 255, 0.45);
+    }
+
+    .item-top {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 120px 34px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .pct {
+      position: relative;
+    }
+
+    .pct input {
+      padding-right: 24px;
+      text-align: right;
+    }
+
+    .pct::after {
+      content: "%";
+      position: absolute;
+      right: 9px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: #aaa;
+      font-size: 13px;
+      z-index: 3;
+    }
+
+    .pct input.bad {
+      border-color: rgba(255, 80, 80, 0.8);
+    }
+
+    .item-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 12px;
+      color: #aaa;
+    }
+
+    .swatch {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      flex: none;
+    }
+
+    .del {
+      height: 34px;
+      border: none;
+      border-radius: 6px;
+      position: relative;
+      z-index: 2;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      cursor: pointer;
+      font-size: 16px;
+      transition: all 0.2s ease;
+    }
+
+    .del:hover {
+      background: rgba(255, 255, 255, 0.2);
+      transform: scale(1.1);
+    }
+
+    #summa {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    #summa.ok {
+      border-color: rgba(150, 255, 150, 0.35);
+    }
+
+    #summa.warn {
+      border-color: rgba(255, 200, 100, 0.5);
+    }
+
+    #shareBanner {
+      display: none;
+      text-align: center;
+      margin: 0 auto 14px;
+      padding: 10px 16px;
+      border-radius: 10px;
+      max-width: 600px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.25);
+    }
+
+    .copyrow {
+      display: flex;
+      gap: 8px;
+      margin: 6px 0 14px;
+    }
+
+    #ilmoitus {
+      position: fixed;
+      top: 50%;
+      right: 20px;
+      transform: translateY(-50%);
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+      padding: 16px 24px;
+      border-radius: 12px;
+      box-shadow: 0 0 15px rgba(255, 255, 255, 0.2);
+      font-weight: bold;
+      backdrop-filter: blur(5px);
+      z-index: 10000;
+      transition: opacity 0.5s ease;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    footer {
+      text-align: center;
+      padding: 20px;
+      margin-top: 40px;
+      color: #777;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      .card:hover,
+      .item:hover,
+      .btn:hover {
+        transform: none;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <canvas id="bg"></canvas>
+
+  <header>
+    <div class="logo">hasu hyrrä</div>
+    <nav>
+      <a href="#hyrra"></a>
+    </nav>
+  </header>
+
+  <div class="intro">
+    <h1>Pyörivä homma, joka valitsee juttuja</h1>
+    <p></p>
+  </div>
+
+  <section class="section" id="hyrra">
+    <div id="shareBanner">Jaettu hyrrä, voit muokata haluamallasi tavalla tai käyttää itsenään.</div>
+    <div class="grid">
+      <div class="card shine">
+        <h2 class="wheel-title" id="otsikkoNakyma">Hyrrä</h2>
+        <div class="wheel-wrap">
+          <div class="pointer"></div>
+          <canvas id="wheel"></canvas>
+        </div>
+        <div class="spin-area">
+          <button class="btn big shine" id="pyorayta">SPIN THAT SHIT</button>
+        </div>
+        <div id="tulos"></div>
+        <h3 style="margin:18px 0 8px">Täs näkyy mitä tullu koska mix ei???</h3>
+        <ul id="historia">
+          <li class="muted">Et ole vielä rullaillu.</li>
+        </ul>
+      </div>
+
+      <div class="card shine" id="editori">
+        <h3>Muokkaa hyrrää</h3>
+        <label class="muted" for="otsikko">Hyrrän nimi</label>
+        <input type="text" id="otsikko" maxlength="60" style="margin:6px 0 16px">
+        <div id="kohteet"></div>
+        <div id="summa"></div>
+        <div class="row-btns">
+          <button class="btn small shine" id="lisaa">+ Lisää</button>
+          <button class="btn small shine" id="nollaa">Esimerkki</button>
+        </div>
+        <button class="btn shine" id="jaa" style="width:100%;margin-top:16px">Kopioi linkki</button>
+        <p class="muted" style="margin-top:14px">Desimaali toimii pilkulla ja pisteellä, koska et kumminkaan tiedä
+          niiden eroa..</p>
+      </div>
+    </div>
+  </section>
+
+
+  <div id="ilmoitus"></div>
+
+  <footer>© 2026 JUSPE</footer>
+
+  <script>
+    {
+
+      const bg = document.getElementById('bg');
+      const bctx = bg.getContext('2d');
+      function sizeBg() {bg.width = innerWidth; bg.height = innerHeight;}
+      sizeBg();
+      const stars = Array.from({length: 100}, () => ({x: Math.random() * bg.width, y: Math.random() * bg.height, r: Math.random() * 2, d: Math.random()}));
+      setInterval(() => {
+        bctx.clearRect(0, 0, bg.width, bg.height);
+        bctx.fillStyle = '#fff'; bctx.beginPath();
+        for (const s of stars) {bctx.moveTo(s.x, s.y); bctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); s.y += s.d; if (s.y > bg.height) {s.y = 0; s.x = Math.random() * bg.width;} }
+        bctx.fill();
+      }, 50);
+
+      const DEFAULT = {
+        t: '',
+        i: [
+          ['', ''],
+          ['', ''],
+          ['', ''],
+          ['', ''],
+          ['', '']
+        ]
+      };
+      let state = JSON.parse(JSON.stringify(DEFAULT));
+      let rot = 0, spinning = false, history = [], slices = [];
+
+      function parsePct(s) {
+        s = String(s).trim().replace(/\s/g, '').replace('%', '').replace(',', '.');
+        if (!/^(\d+\.?\d*|\.\d+)(e-?\d+)?$/i.test(s)) return NaN;
+        const v = parseFloat(s);
+        return v >= 0 ? v : NaN;
+      }
+      function items() {
+        return state.i.map(([name, pct], idx) => ({idx, name: name.trim() || '(nimetön)', raw: pct, p: parsePct(pct)}))
+          .filter(it => isFinite(it.p) && it.p > 0);
+      }
+      function total(list) {return list.reduce((a, b) => a + b.p, 0);}
+      function fmtNum(v) {return v === 0 ? '0' : Number(v.toPrecision(6)).toLocaleString('fi-FI', {maximumFractionDigits: 12});}
+      function fmtInt(v) {return Math.round(v).toLocaleString('fi-FI');}
+      function pctLabel(it, sum) {
+        if (Math.abs(sum - 100) < 1e-9) return String(it.raw).trim().replace('.', ',') + ' %';
+        return fmtNum(it.p / sum * 100) + ' %';
+      }
+
+      function rand01() {
+        const a = new Uint32Array(2); crypto.getRandomValues(a);
+        return (a[0] * 2097152 + (a[1] >>> 11)) / 9007199254740992;
+      }
+      function pickIndex(list, sum, r) {
+        let x = r * sum;
+        for (let k = 0; k < list.length; k++) {x -= list[k].p; if (x < 0) return k;}
+        return list.length - 1;
+      }
+
+      const SHADES = ['#161616', '#2b2b2b', '#1f1f1f', '#363636'];
+      function sliceColor(k, prob) {
+        if (prob < 0.01) return 'rgba(255,255,255,0.9)';
+        if (prob < 0.05) return '#8a8a8a';
+        return SHADES[k % SHADES.length];
+      }
+      function visualAngles(list, sum) {
+        const n = list.length, full = Math.PI * 2;
+        if (!n) return [];
+        const min = Math.min(full / n, (4 * Math.PI) / 180);
+        let ang = list.map(it => it.p / sum * full);
+        const fixed = new Array(n).fill(false);
+        for (let iter = 0; iter < n; iter++) {
+          let changed = false;
+          ang.forEach((a, k) => {if (!fixed[k] && a < min) {fixed[k] = true; changed = true;} });
+          const fixedTotal = fixed.reduce((s, f) => s + (f ? min : 0), 0);
+          const freeP = list.reduce((s, it, k) => s + (fixed[k] ? 0 : it.p), 0);
+          ang = list.map((it, k) => fixed[k] ? min : (freeP > 0 ? it.p / freeP * (full - fixedTotal) : 0));
+          if (!changed) break;
+        }
+        return ang;
+      }
+
+      const wheel = document.getElementById('wheel');
+      const wctx = wheel.getContext('2d');
+      function drawWheel() {
+        const list = items(), sum = total(list);
+        const ang = visualAngles(list, sum);
+        let a0 = 0;
+        slices = list.map((it, k) => {const s = {...it, start: a0, end: a0 + ang[k], prob: it.p / sum}; a0 += ang[k]; return s;});
+
+        const dpr = devicePixelRatio || 1;
+        const size = wheel.clientWidth || 400;
+        wheel.width = size * dpr; wheel.height = size * dpr;
+        const c = wctx; c.setTransform(dpr, 0, 0, dpr, 0, 0);
+        c.clearRect(0, 0, size, size);
+        const R = size / 2 - 8;
+
+        c.save(); c.translate(size / 2, size / 2);
+        c.beginPath(); c.arc(0, 0, R + 3, 0, Math.PI * 2);
+        c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 2;
+        c.shadowColor = 'rgba(255,255,255,0.4)'; c.shadowBlur = 18; c.stroke(); c.shadowBlur = 0;
+
+        c.rotate(rot);
+        if (!slices.length) {c.beginPath(); c.arc(0, 0, R, 0, Math.PI * 2); c.fillStyle = '#111'; c.fill();}
+        slices.forEach((s, k) => {
+          c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R, s.start, s.end); c.closePath();
+          c.fillStyle = sliceColor(k, s.prob); c.fill();
+          c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 1; c.stroke();
+          const w = s.end - s.start;
+          if (w > 0.12) {
+            c.save(); c.rotate(s.start + w / 2);
+            c.textAlign = 'right'; c.textBaseline = 'middle';
+            const fs = Math.max(11, Math.min(16, w * R * 0.45));
+            c.font = `600 ${fs}px 'Segoe UI', sans-serif`;
+            c.fillStyle = s.prob < 0.01 ? '#000' : '#fff';
+            let label = s.name;
+            while (c.measureText(label).width > R * 0.68 && label.length > 2) label = label.slice(0, -2) + '…';
+            c.fillText(label, R - 14, 0);
+            c.restore();
+          }
+        });
+        c.rotate(-rot);
+        c.beginPath(); c.arc(0, 0, R * 0.13, 0, Math.PI * 2);
+        c.fillStyle = '#000'; c.fill();
+        c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 2; c.stroke();
+        c.fillStyle = '#fff'; c.font = `bold ${Math.round(R * 0.07)}px 'Segoe UI', sans-serif`;
+        c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('hYRä', 0, 1);
+        c.restore();
+      }
+      addEventListener('resize', () => {sizeBg(); drawWheel();});
+
+      const spinBtn = document.getElementById('pyorayta');
+      const tulos = document.getElementById('tulos');
+      spinBtn.onclick = () => {
+        if (spinning) return;
+        const list = items(); if (!list.length) {ilmoita('Lisää ensin vähintään yksi kohde'); return;}
+        drawWheel();
+        const sum = total(list);
+        const s = slices[pickIndex(list, sum, rand01())];
+        const TAU = Math.PI * 2;
+        const target = s.start + (s.end - s.start) * (0.15 + 0.7 * Math.random());
+        const delta = (((-Math.PI / 2 - target) - rot) % TAU + TAU) % TAU;
+        const from = rot, to = rot + delta + TAU * (6 + Math.floor(Math.random() * 3));
+        const dur = 5600, t0 = performance.now();
+        spinning = true; setEditing(false);
+        tulos.className = ''; tulos.innerHTML = '<span class="sub">pör pör pör pör…</span>';
+        const ease = t => 1 - Math.pow(1 - t, 4);
+        function frame(now) {
+          const t = Math.min(1, (now - t0) / dur);
+          rot = from + (to - from) * ease(t);
+          drawWheel();
+          if (t < 1) requestAnimationFrame(frame);
+          else {rot = to % TAU; spinning = false; setEditing(true); showResult(s, sum);}
+        }
+        requestAnimationFrame(frame);
+      };
+      function showResult(s, sum) {
+        const rare = s.prob < 0.01;
+        tulos.className = rare ? 'rare' : '';
+        tulos.innerHTML = `${rare ? '✦ ' : ''}${esc(s.name)}${rare ? ' ✦' : ''}<span class="sub">Mahdollisuus ${pctLabel(s, sum)} · noin 1 / ${fmtInt(1 / s.prob)}</span>`;
+        history.unshift({name: s.name, rare, time: new Date()});
+        history = history.slice(0, 50);
+        renderHistory();
+      }
+      function renderHistory() {
+        const ul = document.getElementById('historia');
+        ul.innerHTML = history.length
+          ? history.map(h => `<li><span class="${h.rare ? 'rare' : ''}">${esc(h.name)}</span><span class="muted">${h.time.toLocaleTimeString('fi-FI')}</span></li>`).join('')
+          : '<li class="muted">Ei vielä pyöräytyksiä.</li>';
+      }
+      function setEditing(on) {
+        spinBtn.disabled = !on;
+        document.querySelectorAll('#editori input, #editori button').forEach(el => el.disabled = !on);
+      }
+
+      let rowEls = [];
+      function renderEditor() {
+        document.getElementById('otsikko').value = state.t;
+        const box = document.getElementById('kohteet');
+        box.innerHTML = ''; rowEls = [];
+        state.i.forEach((row, k) => {
+          const div = document.createElement('div'); div.className = 'item shine';
+          div.innerHTML = `<div class="item-top">
+        <input type="text" maxlength="40" placeholder="" aria-label="Kohteen nimi">
+        <div class="pct"><input type="text" inputmode="decimal" placeholder="" aria-label="Mahdollisuus prosentteina"></div>
+        <button class="del" title="Poista">✕</button>
+      </div>
+      <div class="item-meta"><span class="swatch"></span><span class="odds"></span></div>`;
+          const [nameIn, pctIn] = div.querySelectorAll('input');
+          nameIn.value = row[0]; pctIn.value = row[1];
+          nameIn.oninput = () => {state.i[k][0] = nameIn.value; update();};
+          pctIn.oninput = () => {state.i[k][1] = pctIn.value; update();};
+          div.querySelector('.del').onclick = () => {state.i.splice(k, 1); renderEditor(); update();};
+          box.appendChild(div);
+          rowEls.push({div, pctIn, sw: div.querySelector('.swatch'), odds: div.querySelector('.odds')});
+        });
+      }
+      function renderMeta() {
+        const list = items(), sum = total(list);
+        const byIdx = new Map(list.map((it, k) => [it.idx, {it, k}]));
+        rowEls.forEach((r, idx) => {
+          const m = byIdx.get(idx);
+          r.pctIn.classList.toggle('bad', !m);
+          if (!m) {r.sw.style.background = 'transparent'; r.odds.textContent = 'Prosenttimäärä pitää olla enemmän kuin 0'; r.div.classList.remove('rare'); return;}
+          const prob = m.it.p / sum;
+          r.sw.style.background = sliceColor(m.k, prob);
+          r.odds.textContent = `${pctLabel(m.it, sum)} · noin 1 / ${fmtInt(1 / prob)}`;
+          r.div.classList.toggle('rare', prob < 0.01);
+        });
+        const el = document.getElementById('summa');
+        let txt = `Yhteensä: <b>${fmtNum(sum)}%</b>`;
+        if (Math.abs(sum - 100) < 1e-9) {el.className = 'ok'; txt += ' ✓';}
+        else {el.className = 'warn'; txt += sum < 100 ? ` puuttuu ${fmtNum(100 - sum)}%. Lisää enemmän tai anna suhteutua.` : ' – yli 100 %, mahdollisuudet suhteutetaan.';}
+        el.innerHTML = txt;
+        document.getElementById('otsikkoNakyma').textContent = state.t || 'Hyrrä';
+      }
+      document.getElementById('otsikko').oninput = e => {state.t = e.target.value; update();};
+      document.getElementById('lisaa').onclick = () => {state.i.push(['Uusi kohde', '1']); renderEditor(); update();};
+      document.getElementById('nollaa').onclick = () => {state = JSON.parse(JSON.stringify(DEFAULT)); renderEditor(); update();};
+      function toScaled(s, sc) {
+        s = String(s).trim().replace(/\s/g, '').replace('%', '').replace(',', '.');
+        if (/e/i.test(s)) s = Number(s).toFixed(sc);
+        let [a, b = ''] = s.split('.');
+        return BigInt((a || '0') + (b + '0'.repeat(sc)).slice(0, sc));
+      }
+      function fromScaled(v, sc) {
+        const s = v.toString().padStart(sc + 1, '0');
+        const a = s.slice(0, -sc), b = s.slice(-sc).replace(/0+$/, '');
+        return b ? `${a},${b}` : a;
+      }
+      function decimalSub100(list) {const sc = 15; let t = 100n * 10n ** 15n; list.forEach(x => t -= toScaled(x, sc)); return fromScaled(t < 0n ? 0n : t, sc);}
+
+      const MODEL = (() => {
+        const w = [['\x00', 1], ['\x1f', 40], [' ', 50], ['ESC', 2]];
+        'a50 i40 t40 e40 n35 s30 o30 l25 k25 r20 u20 ä15 m15 v12 p10 y10 h10 j8 d8 c6 g5 b4 ö4 f3 w2 x2 z2 q1 å1'
+          .split(' ').forEach(x => w.push([x[0], +x.slice(1)]));
+        w.push(['0', 40]); for (let d = 1; d <= 9; d++) w.push([String(d), 15]);
+        w.push([',', 20], ['.', 4], ['€', 4], ['-', 3], ['!', 2]);
+        for (const ch of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') w.push([ch, 'EIKLMPSTV'.includes(ch) ? 5 : 3]);
+        for (const ch of 'ÄÖÅ?()/:+%&\'"#*_=') w.push([ch, 1]);
+        let c = 0; const sym = new Map(), list = [];
+        for (const [s, f] of w) {sym.set(s, {cum: c, f}); list.push({s, cum: c, f}); c += f;}
+        return {sym, list, T: BigInt(c)};
+      })();
+      const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+
+      function encode(obj) {
+        const text = [obj.t, ...obj.i.flatMap(r => [r[0], r[1].replace(/\s/g, '')])]
+          .map(x => String(x).replace(/[\x00\x1f]/g, '')).join('\x1f') + '\x00';
+        let low = 0n, prod = 1n, D = 1n;
+        const put = (cum, f, T) => {low = low * T + cum * prod; prod *= f; D *= T;};
+        for (const ch of text) {
+          const m = MODEL.sym.get(ch);
+          if (m) {put(BigInt(m.cum), BigInt(m.f), MODEL.T); continue;}
+          const esc = MODEL.sym.get('ESC');
+          for (let k = 0; k < ch.length; k++) {
+            put(BigInt(esc.cum), BigInt(esc.f), MODEL.T);
+            put(BigInt(ch.charCodeAt(k)), 1n, 65536n);
+          }
+        }
+        for (let k = 6; ; k += 6) {
+          const S = 1n << BigInt(k);
+          const V = (low * S + D - 1n) / D;
+          if (V * D < (low + prod) * S) {
+            let out = '';
+            for (let j = k / 6 - 1; j >= 0; j--) out += B64[Number((V >> BigInt(j * 6)) & 63n)];
+            return out;
+          }
+        }
+      }
+      function decode(str) {
+        str = String(str).trim();
+        if (str.includes('#')) str = str.slice(str.lastIndexOf('#') + 1);
+        if (!/^[A-Za-z0-9_-]{1,2000}$/.test(str)) throw new Error('virheellinen');
+        let num = 0n;
+        for (const ch of str) num = (num << 6n) | BigInt(B64.indexOf(ch));
+        let den = 1n << BigInt(str.length * 6);
+        const take = T => {const t = num * T / den; return t;};
+        const step = (cum, f, T) => {num = num * T - cum * den; den *= f;};
+        let text = '';
+        for (let guard = 0; guard < 5000; guard++) {
+          const t = Number(take(MODEL.T));
+          const m = MODEL.list.find(x => t >= x.cum && t < x.cum + x.f);
+          if (!m) throw new Error('virheellinen');
+          step(BigInt(m.cum), BigInt(m.f), MODEL.T);
+          if (m.s === '\x00') break;
+          if (m.s === 'ESC') {const c = take(65536n); step(c, 1n, 65536n); text += String.fromCharCode(Number(c));}
+          else text += m.s;
+          if (guard === 4999) throw new Error('virheellinen');
+        }
+        const f = text.split('\x1f');
+        if (f.length < 3 || f.length % 2 === 0) throw new Error('virheellinen');
+        const i = [];
+        for (let k = 1; k + 1 < f.length; k += 2) i.push([f[k], f[k + 1]]);
+        return validate({t: f[0], i});
+      }
+      function validate(obj) {
+        if (!obj || !Array.isArray(obj.i)) throw new Error('virheellinen');
+        return {t: String(obj.t || '').slice(0, 60), i: obj.i.slice(0, 100).map(r => [String(r[0] ?? '').slice(0, 40), String(r[1] ?? '')])};
+      }
+      const isCode = h => h.length >= 2 && /^[A-Za-z0-9_-]+$/.test(h) && !document.getElementById(h);
+
+      let hashTimer, currentCode = '';
+      function shareLink() {return location.href.split('#')[0] + '#' + currentCode;}
+      function renderShare() {
+        currentCode = encode(state);
+        clearTimeout(hashTimer);
+        hashTimer = setTimeout(() => {try {if (location.hash !== '#' + currentCode) location.replace('#' + currentCode);} catch { } }, 600);
+      }
+      document.getElementById('jaa').onclick = async () => {
+        const link = shareLink();
+        try {await navigator.clipboard.writeText(link); ilmoita('Linkki kopioitu!');}
+        catch {
+          const ta = document.createElement('textarea'); ta.value = link; document.body.appendChild(ta); ta.select();
+          try {document.execCommand('copy'); ilmoita('Linkki kopioitu!');} catch {ilmoita('Kopioi linkki osoiteriviltä');}
+          ta.remove();
+        }
+      };
+      function loadShared(code, msg) {
+        state = decode(code);
+        renderEditor(); update(); history = []; renderHistory();
+        document.getElementById('shareBanner').style.display = 'block';
+        if (msg) ilmoita(msg);
+      }
+      addEventListener('hashchange', () => {
+        const h = location.hash.slice(1);
+        if (isCode(h) && h !== currentCode) {try {loadShared(h, 'Hyrrä avattu!');} catch { } }
+      });
+      document.querySelectorAll('nav a[href^="#"]').forEach(a => a.onclick = e => {
+        const el = document.getElementById(a.getAttribute('href').slice(1));
+        if (el) {e.preventDefault(); el.scrollIntoView({behavior: 'smooth'});}
+      });
+
+      function esc(s) {return String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));}
+      let ilmTimer;
+      function ilmoita(t) {
+        const el = document.getElementById('ilmoitus');
+        el.textContent = t; el.style.opacity = 1;
+        clearTimeout(ilmTimer); ilmTimer = setTimeout(() => el.style.opacity = 0, 1800);
+      }
+      function update() {
+        drawWheel(); renderMeta(); renderShare();
+        try {localStorage.setItem('laaki-hyrra', JSON.stringify(state));} catch { }
+      }
+
+      (async () => {
+        let shared = false;
+        try {const emb = JSON.parse(document.getElementById('embedded-config').textContent); if (emb) {state = validate(emb); shared = true;} } catch { }
+        if (!shared && isCode(location.hash.slice(1))) {try {state = decode(location.hash); shared = true;} catch { } }
+        if (!shared) {try {const saved = localStorage.getItem('laaki-hyrra'); if (saved) state = validate(JSON.parse(saved));} catch { } }
+        if (shared) document.getElementById('shareBanner').style.display = 'block';
+        renderEditor(); update();
+        requestAnimationFrame(drawWheel);
+      })();
+    }
+  </script>
+</body>
+
+</html>
